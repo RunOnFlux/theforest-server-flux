@@ -240,7 +240,7 @@ flux_manifest_denied() {
   '
 }
 
-# stdin = steamcmd +app_info_updateoutput. Prints the public branch's buildid.
+# stdin = steamcmd +app_info_print output. Prints the public branch's buildid.
 flux_public_build() {
   awk '
     /"branches"/ { inb = 1 }
