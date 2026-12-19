@@ -10,6 +10,11 @@ one, measured). Base `steamcmd/steamcmd:ubuntu-24`. PID 1 is a bash supervisor (
 scratch: third-party The Forest images were reference only.
 
 - SteamCMD update of the Windows build on every start (anonymous), retried with `validate`.
+  SteamCMD's depot cache is kept on the install volume (`flux-steam/depotcache`): it holds the installed build's manifest,
+  which an update starts from and which Steam refuses an anonymous login once a newer build is public. An update that
+  still ends `state is 0x6` is done once as a new install over the installed files (the `appmanifest` is kept as
+  `.pre-fresh` and put back if that does not finish, a stop included). That install needs room for a full download
+  (about 1.8 GB) on top of the files already there. A stop during the download is a stop (state "stopped", exit 0).
 - `config.cfg` written from the environment and the hub's panel (the game reads it once, as it starts).
 - **The game does not save on quit.** See "Saving and the stop".
 - Crash restart in place (5 in an hour, then exit 42), game-update following, optional daily restart, both

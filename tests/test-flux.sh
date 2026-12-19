@@ -47,6 +47,24 @@ check "prune keeps the newest" "c d" "$(flux_files_to_prune 2 a b c d | tr '\n' 
 check "marker notbefore" "123" "$(printf 'x\nnotbefore=123\n' >"${tmp}/m"; flux_marker_not_before "${tmp}/m")"
 check "marker without notbefore" "0" "$(printf 'x\n' >"${tmp}/m"; flux_marker_not_before "${tmp}/m")"
 
+# --- Steam: the depot cache and a refused manifest ---------------------------------------------
+denial="[2026-12-19 02:04:52] CDepotDownloadMgr::BYldRequestDepotManifest(App: 556450, Depot: 556451, Manifest: 992661325890226997, branch: ): Failed to get manifest request code, 'Access Denied'"
+check "a refused manifest of the app is seen" "0" "$(status flux_manifest_denied 556450 <<<"${denial}")"
+check "one of another app is not" "1" "$(status flux_manifest_denied 228980 <<<"${denial}")"
+check "a failure without the refusal is not" "1" "$(status flux_manifest_denied 556450 <<<"[x] AppID 556450 update canceled : Failed downloading 1 manifests (No connection)")"
+check "an empty log is not" "1" "$(status flux_manifest_denied 556450 </dev/null)"
+mkdir -p "${tmp}/steam/depotcache"
+echo m >"${tmp}/steam/depotcache/556451_1.manifest"
+check "the depot cache is linked to the install volume" "0" "$(status flux_link_depotcache "${tmp}/steam/depotcache" "${tmp}/srv/flux-depotcache")"
+check "as a link" "${tmp}/srv/flux-depotcache" "$(readlink "${tmp}/steam/depotcache")"
+check "keeping the manifests it held" "m" "$(cat "${tmp}/srv/flux-depotcache/556451_1.manifest")"
+check "linking again changes nothing" "0" "$(status flux_link_depotcache "${tmp}/steam/depotcache" "${tmp}/srv/flux-depotcache")"
+rm -rf "${tmp}/steam"
+check "a new container's missing cache is linked too" "0" "$(status flux_link_depotcache "${tmp}/steam/depotcache" "${tmp}/srv/flux-depotcache")"
+check "and finds the manifests on the volume" "m" "$(cat "${tmp}/steam/depotcache/556451_1.manifest")"
+check "the size of a missing file is 0" "0" "$(flux_file_size "${tmp}/none")"
+check "the size of a file" "2" "$(flux_file_size "${tmp}/srv/flux-depotcache/556451_1.manifest")"
+
 # --- Log noise ---------------------------------------------------------------------------------
 check "shader warnings are noise" "0" "$(status flux_noise <<<"WARNING: Shader Unsupported: 'Hidden/X' - All subshaders removed")"
 check "blank lines are noise" "0" "$(status flux_noise <<<"   ")"

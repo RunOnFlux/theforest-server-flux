@@ -58,6 +58,12 @@ A real-game test needs the install volume (1.8 GB): see README "Measured".
   proven with a client here.
 - **The log is noisy**: a `RenderTexture.Create failed` every second or so, a NullReferenceException stack from the
   UI each second. `flux_noise` keeps them out of the container output; the game log keeps everything.
+- **Steam refuses an anonymous login the manifest of any build but the public one**, and SteamCMD needs the installed
+  build's manifest to update from it. So SteamCMD's `depotcache` (`$HOME/.local/share/Steam`, root on this base) is a link
+  to `$FLUX_SERVER_DIR/flux-steam/depotcache` (it lives as long as the install it describes). An update that still ends
+  `state is 0x6` is retried once as a new install over the files (the `appmanifest` kept as `.pre-fresh`, put back if it
+  does not finish; needs about 1.8 GB free for the download). `validate` does not help: it starts from the same manifest.
+  A stop during the download returns 2 from `update_server`, like the other stops.
 - **Empty env = unset.** Flux stops a container with Docker's default 10 seconds.
 - **`flux.log` is local** (`$FLUX_SERVER_DIR/flux-logs/flux.log`, 5 MB then one `.1`), never on the synced data volume.
 - **The scheduled CI run publishes only with something to apply** (`.github/ci/needs-rebuild.sh`).
